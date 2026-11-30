@@ -128,15 +128,6 @@ function setWarn(msg){
   document.getElementById('warn').innerHTML = msg ? '<div class="warn">'+msg+'</div>' : '';
 }
 
-function getPin(){
-  var pin = localStorage.getItem('gs_pin');
-  if(!pin){
-    pin = prompt('Introduce la clave del equipo:');
-    if(pin) localStorage.setItem('gs_pin', pin);
-  }
-  return pin;
-}
-
 function api(payload, onDone){
   busy = true; R();
 
@@ -168,7 +159,7 @@ function api(payload, onDone){
       })
       .catch(function(err){
         busy = false;
-        setWarn('No se pudo leer Google Sheets. Revisa que en Apps Script esté implementado como "Cualquier persona". (' + err.message + ')');
+        setWarn('No se pudo leer Google Sheets. (' + err.message + ')');
         R();
       });
     return;
@@ -183,7 +174,6 @@ function api(payload, onDone){
   .then(function(res){
     busy = false;
     if(!res.ok){
-      if(res.error === 'PIN incorrecto') localStorage.removeItem('gs_pin');
       alert(res.error || 'Error al guardar en Google Sheets');
       R(); return;
     }
@@ -200,24 +190,20 @@ function api(payload, onDone){
 }
 
 function save(p){
-  var pin = isGAS ? '' : getPin();
-  if(!isGAS && !pin) return;
   var g=function(k){return document.getElementById(k+'_'+p).value},t=g('t'),h=g('h'),n=g('n').trim(),u=g('u');
   var ds=[sel];if(u&&u>sel){var d=sel;while(d<u){d=add(d,1);if(dow(d)<5)ds.push(d)}}
   var idx = 0;
   function next(){
     if(idx >= ds.length) return;
     var d = ds[idx++];
-    api({ action: 'saveMark', pin: pin, data: { d: d, p: p, t: t, h: h, n: n } }, next);
+    api({ action: 'saveMark', data: { d: d, p: p, t: t, h: h, n: n } }, next);
   }
   next();
 }
 
 function wsave(){
-  var pin = isGAS ? '' : getPin();
-  if(!isGAS && !pin) return;
   var v=function(j){return document.getElementById('w'+j).value};
-  api({ action: 'saveWeek', pin: pin, data: { mon: mon(sel), a: v(0), b: v(1), c: v(2) } });
+  api({ action: 'saveWeek', data: { mon: mon(sel), a: v(0), b: v(1), c: v(2) } });
 }
 
 document.addEventListener('click',function(e){var t=e.target.closest('[data-me],[data-v],[data-nav],[data-d],[data-act]');if(!t)return;
@@ -232,7 +218,7 @@ else{
   else if(a2==='close'){sel=null}
   else if(a2==='save'){save(t.dataset.p);return}
   else if(a2==='wsave'){wsave();return}
-  else if(a2==='wreset'){var pin=isGAS?'':getPin();if(isGAS||pin)api({action:'deleteWeek',pin:pin,mon:mon(sel)});return}
+  else if(a2==='wreset'){api({action:'deleteWeek',mon:mon(sel)});return}
 }
 R()});
 
